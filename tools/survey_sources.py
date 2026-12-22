@@ -19,8 +19,17 @@ from tools.research_common import (  # noqa: E402
     reject_symlinks, source_bytes, write_json, write_private,
 )
 
-TOC = re.compile(r"^\s*[#* _]*(?:daftar\s+isi|table\s+of\s+contents|contents)\b", re.I)
-HEADING = re.compile(r"^\s*(?:#{1,6}\s+\S|(?:BAB|BAGIAN|CHAPTER|PART)\s+(?:[IVXLCDM]+|\d+)\b)", re.I)
+TOC = re.compile(
+    r"(?:^\s*[#* _]*(?:daftar\s+isi|table\s+of\s+contents|contents)\b"
+    r"|\*{1,2}\s*(?:daftar\s+isi|table\s+of\s+contents)\s*\*{1,2})",
+    re.I,
+)
+HEADING = re.compile(
+    r"^\s*(?:#{1,6}\s+\S"
+    r"|[*_]*(?:BAB|BAGIAN|CHAPTER|PART)\s+(?:[IVXLCDM]+|\d+)\b"
+    r"|\*\*(?:[A-Z]|[1-9]\d?)\.\s+[A-Z][^*\n]{2,80}\*\*)",
+    re.I,
+)
 
 
 def inventory(paths: list[Path]) -> list[Path]:

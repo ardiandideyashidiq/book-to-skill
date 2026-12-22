@@ -12,6 +12,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from tools.ground_check import GroundingError, ground_skill  # noqa: E402
 from tools.prepare_evidence import require_coverage, snapshot_lines  # noqa: E402
 from tools.research_common import (  # noqa: E402
     VERSION, digest, emit, load_json, reject_symlinks, source_bytes,
@@ -31,7 +32,7 @@ CLAIM_KINDS = frozenset({
 })
 REVIEW_STATUSES = frozenset({"pending", "human-verified", "rejected"})
 CLAIM_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
-CLAIM_REF_PATTERN = re.compile(r"\bC\d{2,}\.\d+\b")
+CLAIM_REF_PATTERN = re.compile(r"\bC\d{2,}\.\d+[A-Za-z]?\b")
 CHAPTER_NUM_PATTERN = re.compile(r"^ch(\d{2,})\b", re.IGNORECASE)
 MD_LINK_PATTERN = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 SKIP_SCHEMES = ("http://", "https://", "mailto:")
@@ -183,6 +184,13 @@ def _check_links_and_routing(skill_dir: Path, md_files: list[Path]) -> tuple[lis
                     "links_and_routing", "SKILL.md",
                     f"missing direct route link to {chapter.relative_to(root).as_posix()}",
                 ))
+    for support_name in ("glossary.md", "patterns.md", "cheatsheet.md"):
+        support_path = root / support_name
+        if support_path.is_file() and support_path.resolve() not in skill_md_targets:
+            findings.append(_finding(
+                "links_and_routing", "SKILL.md",
+                f"missing direct route link to {support_name}",
+            ))
     return findings, links_checked
 
 
@@ -314,7 +322,13 @@ def _check_claims(
     return findings, len(claims)
 
 
-def validate_research_skill(skill_dir: Path, catalog: dict, evidence_dir: Path) -> dict:
+def validate_research_skill(
+    skill_dir: Path,
+    catalog: dict,
+    evidence_dir: Path,
+    *,
+    grounding_path: Path | None = None,
+) -> dict:
     """Run all deterministic checks on a generated research skill."""
     skill_dir = reject_symlinks(skill_dir)
     evidence_dir = reject_symlinks(evidence_dir)
@@ -330,22 +344,42 @@ def validate_research_skill(skill_dir: Path, catalog: dict, evidence_dir: Path) 
     link_findings, links_checked = _check_links_and_routing(skill_dir, md_files)
     claim_findings, claims_checked = _check_claims(skill_dir, evidence, md_files)
 
-    findings = scan_findings + coverage_findings + evidence_findings + link_findings + claim_findings
+    grounding_findings: list[dict] = []
+    if grounding_path is not None:
+        safe_grounding = reject_symlinks(grounding_path)
+        for item in ground_skill(skill_dir, evidence_dir / "full_text.txt", safe_grounding):
+            grounding_findings.append(
+                _finding("grounding", item.path, item.message, item.line)
+            )
+
+    findings = (
+        scan_findings
+        + coverage_findings
+        + evidence_findings
+        + link_findings
+        + claim_findings
+        + grounding_findings
+    )
+    checks = {
+        "security_scan": "passed" if not scan_findings else "failed",
+        "coverage": "passed" if not coverage_findings else "failed",
+        "evidence_integrity": "passed" if not evidence_findings else "failed",
+        "links_and_routing": "passed" if not link_findings else "failed",
+        "claims": "passed" if not claim_findings else "failed",
+        "semantic_review": "not-performed-by-validator",
+    }
+    if grounding_path is not None:
+        checks["grounding"] = "passed" if not grounding_findings else "failed"
+
     return {
         "passed": not findings,
-        "checks": {
-            "security_scan": "passed" if not scan_findings else "failed",
-            "coverage": "passed" if not coverage_findings else "failed",
-            "evidence_integrity": "passed" if not evidence_findings else "failed",
-            "links_and_routing": "passed" if not link_findings else "failed",
-            "claims": "passed" if not claim_findings else "failed",
-            "semantic_review": "not-performed-by-validator",
-        },
+        "checks": checks,
         "findings": findings,
         "summary": {
             "claims_checked": claims_checked,
             "links_checked": links_checked,
             "catalog_counts": actual_counts,
+            "provenance_present": (skill_dir / "provenance.json").is_file(),
         },
     }
 
@@ -355,11 +389,22 @@ def main(argv=None) -> int:
     parser.add_argument("skill_dir", type=Path, help="Generated research skill directory")
     parser.add_argument("--catalog", required=True, type=Path, help="Private survey catalog.json")
     parser.add_argument("--evidence", required=True, type=Path, help="Prepared evidence directory")
+    parser.add_argument(
+        "--grounding",
+        type=Path,
+        default=None,
+        help="Optional grounding.json manifest to run ground_check in the same gate",
+    )
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON result")
     args = parser.parse_args(argv)
     try:
-        result = validate_research_skill(args.skill_dir, load_json(args.catalog), args.evidence)
-    except (OSError, ValueError, KeyError, TypeError, ScanError) as exc:
+        result = validate_research_skill(
+            args.skill_dir,
+            load_json(args.catalog),
+            args.evidence,
+            grounding_path=args.grounding,
+        )
+    except (OSError, ValueError, KeyError, TypeError, ScanError, GroundingError) as exc:
         if args.json:
             emit({"error": str(exc)})
         else:

@@ -105,3 +105,57 @@ def test_cli_json_exit_codes(tmp_path, capsys):
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["checks"]["semantic_review"] == "not-performed-by-validator"
+    assert payload["summary"]["provenance_present"] is False
+
+
+def test_grounding_integration_and_supporting_file_routing(tmp_path, capsys):
+    _, catalog, catalog_path, evidence_dir, skill_dir = build_valid_skill(tmp_path)
+    evidence = json.loads((evidence_dir / "evidence.json").read_text())
+    grounding_path = evidence_dir / "grounding.json"
+    grounding_path.write_text(json.dumps({
+        "chapters": evidence["chapters"],
+        "claims": [{"id": "g01", "chapter": "01", "claim": "Rule A", "terms": ["Rule A"]}],
+    }))
+
+    # Unrouted patterns.md must be flagged under links_and_routing
+    (skill_dir / "patterns.md").write_text("# Patterns\n- Pattern 1\n")
+    (skill_dir / "provenance.json").write_text("{}")
+    fail_res = validate_research_skill(
+        skill_dir, catalog, evidence_dir, grounding_path=grounding_path,
+    )
+    assert fail_res["passed"] is False
+    assert fail_res["checks"]["links_and_routing"] == "failed"
+    assert fail_res["checks"]["grounding"] == "passed"
+    assert fail_res["summary"]["provenance_present"] is True
+
+    # Route patterns.md in SKILL.md and introduce an ungrounded term in grounding.json
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: legal-sample\ndescription: Test skill\n---\n"
+        "- Use when analyzing Rule A -> [ch01-rule-a.md](chapters/ch01-rule-a.md)\n"
+        "- Decision patterns -> [patterns.md](patterns.md)\n"
+    )
+    grounding_path.write_text(json.dumps({
+        "chapters": evidence["chapters"],
+        "claims": [{"id": "g01", "chapter": "01", "claim": "Missing", "terms": ["Phantom Term"]}],
+    }))
+    code = main([
+        str(skill_dir), "--catalog", str(catalog_path),
+        "--evidence", str(evidence_dir), "--grounding", str(grounding_path), "--json",
+    ])
+    assert code == 1
+    out = json.loads(capsys.readouterr().out)
+    assert out["checks"]["links_and_routing"] == "passed"
+    assert out["checks"]["grounding"] == "failed"
+
+
+def test_alphanumeric_claim_ref_checked(tmp_path):
+    _, catalog, _, evidence_dir, skill_dir = build_valid_skill(tmp_path)
+    (skill_dir / "chapters" / "ch01-rule-a.md").write_text(
+        "# Rule A\n\nSee C01.9b.\n"
+    )
+    res = validate_research_skill(skill_dir, catalog, evidence_dir)
+    assert res["passed"] is False
+    assert any(
+        f["category"] == "claims" and "C01.9b" in f["message"]
+        for f in res["findings"]
+    )

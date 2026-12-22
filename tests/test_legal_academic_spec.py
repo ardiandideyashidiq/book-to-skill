@@ -54,7 +54,11 @@ def test_legal_profile_wires_deterministic_helpers_and_fail_closed_gate():
     assert "tools/survey_sources.py" in profile
     assert "tools/prepare_evidence.py" in profile
     assert "tools/validate_research_skill.py" in profile
+    assert "tools/write_skill_provenance.py" in profile
+    assert "--grounding" in profile
     assert "sources/claims.json" in profile
     assert "semantic_review: not-performed-by-validator" in profile
     assert "tools/validate_research_skill.py" in generation
+    assert "tools/write_skill_provenance.py" in generation
+    assert "--grounding" in generation
     assert "Do not clean up or report success if `validate_research_skill.py` exits non-zero." in generation

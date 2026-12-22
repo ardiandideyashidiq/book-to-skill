@@ -99,3 +99,18 @@ def test_symlink_source_visible_as_unreadable(tmp_path):
     result = survey([corpus], tmp_path / "work")
     assert result["counts"]["inventoried"] == 1
     assert result["sources"][0]["inventory_status"] == "unreadable"
+
+
+def test_detects_inline_bold_ocr_toc_and_non_markdown_headings(tmp_path):
+    source = tmp_path / "ocr.md"
+    source.write_text(
+        "**KATA PENGANTAR** **DAFTAR ISi** v\n"
+        "**BAB V**\n"
+        "**C. Jenis Pendekatan**\n"
+        "Body text explaining statute approach.\n"
+    )
+    result = survey([source], tmp_path / "work")
+    structure = result["sources"][0]["structure"]
+    assert structure["status"] == "toc-candidate"
+    assert structure["contents"][0]["start_line"] == 1
+    assert structure["headings"] == [2, 3]

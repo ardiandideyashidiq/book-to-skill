@@ -29,9 +29,12 @@ distributed body samples inspected), `contents-inspected`, `needs-review`,
 surveyed. Record excluded sources with reasons too.
 
 Find “Daftar Isi”, “Contents”, “BAB”, parts, and subsections throughout each
-document, not just its opening characters. Inspect all contents pages; check
-candidate sections in the body before accepting them. A missing contents page
-is not grounds for rejection. Record ambiguous or damaged headings for review.
+document, not just its opening characters. OCR-converted Markdown often lacks
+`#` headings (using bold or inline `DAFTAR ISI` lines); inspect all contents
+pages and check candidate sections in the body—especially main doctrinal
+chapters rather than stopping at an appendix (`Lampiran`) alone. A missing
+contents page is not grounds for rejection. Record ambiguous or damaged headings
+for review.
 
 Process large inventories in batches and report surveyed/pending counts. Never
 claim a complete sweep while pending items remain. Resume only when scope,
@@ -71,10 +74,11 @@ generator synthesis, and methodological recommendation. A quoted scholar is not
 a directly consulted source unless that work was actually read.
 
 Keep competing definitions and disagreements attributed separately. Do not merge
-them into apparent consensus. Preserve conditions, exceptions, scope, and
-counterarguments before compressing examples. Split dense material instead of
-dropping qualifications to meet a token target. Glossary and cheatsheet budgets
-are targets here, not reasons to erase differences.
+them into apparent consensus. When one book largely mirrors another, note the
+dependency rather than duplicating near-identical chapters. Preserve conditions,
+exceptions, scope, and counterarguments before compressing examples. Split dense
+material instead of dropping qualifications to meet a token target. Glossary and
+cheatsheet budgets are targets here, not reasons to erase differences.
 
 Separate fidelity from currency: explaining an author's doctrine requires the
 relevant edition; claiming law applicable at a particular date additionally
@@ -91,7 +95,11 @@ kept separate from source-derived Worked Examples, and never attributed to an au
 Use the legal template in GENERATION.md. Keep `chapters/chNN-<concept>.md`
 for compatibility with existing grounding tools, but organize each file around
 a coherent doctrine/task rather than blindly reproducing the book order.
-Retain a direct route from SKILL.md to every supporting file.
+For `DEPTH=study`, include source-grounded `## Worked Example` sections whenever
+the inspected span contains concrete worked examples or cases (omit rather than
+invent when absent). For approach-selection or procedural skills, include
+`patterns.md` to synthesize cross-source decision workflows while retaining a
+direct route from SKILL.md to every chapter and supporting file.
 
 A chapter's grounding span must refer to one actually read source section.
 Prepare verified, sanitized source slices with
@@ -105,16 +113,19 @@ to them together; never fabricate a continuous evidence span across books.
 Save bibliography and a claim-to-source manifest at `sources/claims.json`
 (`version: 1`, `claims` list with `id`, `text`, `kind`, `chapter`,
 `review_status`, and `evidence` entries referencing `source_id`, `section_id`,
-and inclusive `start_line..end_line`, or `external_evidence` for
+and narrow inclusive `start_line..end_line` spans bound to the supporting
+subsection rather than coarse 100+ line blocks, or `external_evidence` for
 `external_verified_claim`). Preserve prose-free attribution metadata before
 cleanup; do not embed raw source passages in those artifacts.
 
-Before Step 10 cleanup or reporting success, run the unified gate:
-`python3 tools/validate_research_skill.py <skill_dir> --catalog <survey_dir>/catalog.json --evidence <evidence_dir>`.
+Before Step 10 cleanup or reporting success, run the unified gate with
+grounding enabled and write the provenance manifest:
+`python3 tools/validate_research_skill.py <skill_dir> --catalog <survey_dir>/catalog.json --evidence <evidence_dir> --grounding <evidence_dir>/grounding.json`
+and `python3 tools/write_skill_provenance.py <evidence_dir>/metadata.json <skill_dir>`.
 It runs `scan_generated_skill.py --all-markdown`, coverage and evidence-integrity
-checks, local link/routing verification, and `sources/claims.json` auditing, and
-always reports `semantic_review: not-performed-by-validator`. Any non-zero exit
-stops the run before cleanup.
+checks, local link/routing verification, `sources/claims.json` auditing, and
+`ground_check.py`, and always reports `semantic_review: not-performed-by-validator`.
+Any non-zero exit stops the run before cleanup.
 
 For updates, survey new/changed documents, identify affected propositions, and
 retain unaffected source attribution. An updated date does not make old legal
