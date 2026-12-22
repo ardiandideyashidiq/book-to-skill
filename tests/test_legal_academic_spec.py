@@ -46,3 +46,15 @@ def test_eval_manifest_does_not_claim_live_results():
         assert case["assertions"]
         for filename in case.get("files", []):
             assert (ROOT / filename).is_file()
+
+
+def test_legal_profile_wires_deterministic_helpers_and_fail_closed_gate():
+    profile = (ROOT / "references/legal-academic.md").read_text()
+    generation = (ROOT / "GENERATION.md").read_text()
+    assert "tools/survey_sources.py" in profile
+    assert "tools/prepare_evidence.py" in profile
+    assert "tools/validate_research_skill.py" in profile
+    assert "sources/claims.json" in profile
+    assert "semantic_review: not-performed-by-validator" in profile
+    assert "tools/validate_research_skill.py" in generation
+    assert "Do not clean up or report success if `validate_research_skill.py` exits non-zero." in generation
