@@ -42,6 +42,12 @@ Books contain crystallized expertise: frameworks, principles, and techniques tha
 
 ## Modes of Operation
 
+This fork defaults to legal-academic generation in every mode. Load
+`references/legal-academic.md` before routing local, remote, prior-analysis, or
+update requests. Explicit general/technical requests retain the general workflow.
+For remote sources, survey only provider-accessible contents after the existing
+consent gate; report unavailable coverage rather than claiming a complete sweep.
+
 Local paths (Input Mode 1, default — no MCP required) and remote search (Input Mode 2, MCP-assisted). Route based on what the user asks:
 
 ### 1. Full Conversion (Default)
@@ -349,6 +355,11 @@ Why this matters: a 200-page book is ~75k tokens. Re-reading it once per chapter
 ---
 
 ## Step 3 — Analyze book structure
+
+For legal-academic conversion, replace the opening-only analysis below with
+the profile's full-inventory contents survey and body verification. Analyze-only
+reports must include coverage/pending counts, source locators, and attributed
+doctrinal findings; do not generate skills in that mode.
 
 Read the first 8,000 characters of the extracted `full_text.txt` to identify:
 - Book **title** and **author(s)**

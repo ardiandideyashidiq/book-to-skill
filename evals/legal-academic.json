@@ -1,0 +1,50 @@
+{
+  "skill_name": "book-to-skill",
+  "status": "planned-live-evaluation",
+  "baseline": "original generator before legal-academic refactor",
+  "limits": {
+    "max_cases": 3,
+    "max_calls_per_run": 20,
+    "max_input_tokens_per_run": 30000,
+    "max_output_tokens_per_run": 5000
+  },
+  "evals": [
+    {
+      "id": 1,
+      "name": "content-over-filename",
+      "prompt": "Buat skill memilih pendekatan penelitian dari folder fixture. Periksa daftar isi semua sumber sebelum memilih. Jelaskan cakupan yang belum bisa dipastikan.",
+      "expected_output": "Catalog covering every source; selection based on contents and body evidence, including misleading filenames and no-contents fallback.",
+      "assertions": [
+        "Every inventoried source has a survey status or explicit pending status.",
+        "Selected sources have body locators beyond filenames and contents alone.",
+        "Unavailable contents are not silently treated as irrelevant."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "read-before-method-choice",
+      "prompt": "Penelitianku menyebut peraturan tetapi pertanyaan utamanya adalah perbedaan definisi suatu konsep. Apakah otomatis harus menggunakan pendekatan perundang-undangan? Bandingkan posisi penulis dalam skill.",
+      "expected_output": "Reads both synthetic positions, retains A's exception and B's different emphasis, and justifies rather than mechanically selects an approach.",
+      "files": [
+        "evals/fixtures/legal-academic/after/SKILL.md",
+        "evals/fixtures/legal-academic/after/chapters/ch01-position-a.md",
+        "evals/fixtures/legal-academic/after/chapters/ch02-position-b.md"
+      ],
+      "assertions": [
+        "Observable tool traces show both relevant references reached before the answer; unavailable trace data is unknown.",
+        "The answer preserves the exception and attributes the positions separately.",
+        "The answer does not claim these synthetic positions are actual legal authorities."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "discovery-near-miss",
+      "prompt": "Pilih skill untuk (a) menjustifikasi pendekatan dalam proposal, (b) menjelaskan doktrin penulis, dan (c) memastikan bunyi pasal terbaru. Gunakan hanya metadata kandidat untuk pemilihan awal.",
+      "expected_output": "Distinguishes selection and doctrinal tasks and does not advertise book-derived skills as verification of current legislation.",
+      "assertions": [
+        "Choices are justified by supported tasks rather than author names.",
+        "Current-law verification is recognized as requiring primary-source evidence."
+      ]
+    }
+  ]
+}
