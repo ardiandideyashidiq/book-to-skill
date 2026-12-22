@@ -136,7 +136,7 @@ def _frontmatter_line_numbers(lines: Sequence[str]) -> set[int]:
     return set()
 
 
-def _walk_markdown(directory: Path) -> list[Path]:
+def _walk_markdown(directory: Path, *, reject_symlink_dirs: bool = False) -> list[Path]:
     """Collect ``*.md`` under ``directory`` at any depth, ignoring symlinks.
 
     ``os.walk(followlinks=False)`` rather than ``Path.rglob``: before Python 3.13
@@ -147,6 +147,10 @@ def _walk_markdown(directory: Path) -> list[Path]:
     """
     found: list[Path] = []
     for walk_root, _dirnames, filenames in os.walk(directory, followlinks=False):
+        if reject_symlink_dirs and any(
+            (Path(walk_root) / name).is_symlink() for name in _dirnames
+        ):
+            raise ScanError("generated skill contains a symbolic-link directory")
         for filename in filenames:
             if filename.lower().endswith(".md"):
                 found.append(Path(walk_root) / filename)
@@ -173,7 +177,7 @@ def unscanned_markdown(path: Path) -> list[str]:
     )
 
 
-def _collect_skill_files(skill_dir: Path) -> list[Path]:
+def _collect_skill_files(skill_dir: Path, *, all_markdown: bool = False) -> list[Path]:
     requested = skill_dir.expanduser()
     if requested.name.lower() == "skill.md" and requested.is_file():
         requested = requested.parent
@@ -200,11 +204,16 @@ def _collect_skill_files(skill_dir: Path) -> list[Path]:
                 raise ScanError(f"{filename} must be a real file")
             candidates.add(supporting_file)
 
-    chapters = root / "chapters"
-    if chapters.exists():
-        if chapters.is_symlink() or not chapters.is_dir():
-            raise ScanError("chapters must be a real directory, not a symbolic link")
-        candidates.update(_walk_markdown(chapters))
+    for name in ("chapters", "sources", "references"):
+        directory = root / name
+        if directory.is_symlink():
+            raise ScanError(f"{name} must be a real directory, not a symbolic link")
+        if directory.exists():
+            if not directory.is_dir():
+                raise ScanError(f"{name} must be a real directory, not a symbolic link")
+            candidates.update(_walk_markdown(directory, reject_symlink_dirs=all_markdown))
+    if all_markdown:
+        candidates.update(_walk_markdown(root, reject_symlink_dirs=True))
 
     files = sorted(candidates, key=lambda path: path.relative_to(root).as_posix().lower())
     if len(files) > MAX_SKILL_FILES:
@@ -302,10 +311,10 @@ def _scan_text(relative_path: str, text: str) -> list[Finding]:
     return findings
 
 
-def scan_generated_skill(path: Path) -> list[Finding]:
+def scan_generated_skill(path: Path, *, all_markdown: bool = False) -> list[Finding]:
     requested = path.expanduser()
     skill_dir = requested.parent if requested.name.lower() == "skill.md" else requested
-    files = _collect_skill_files(requested)
+    files = _collect_skill_files(requested, all_markdown=all_markdown)
     root = skill_dir.resolve(strict=True)
     findings: list[Finding] = []
     for relative_path, text in _read_skill_files(root, files):
@@ -316,11 +325,13 @@ def scan_generated_skill(path: Path) -> list[Finding]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", help="Generated skill directory or its SKILL.md")
+    parser.add_argument("--all-markdown", action="store_true",
+                        help="Scan all Markdown, including nonstandard generated folders")
     args = parser.parse_args(argv)
 
     try:
-        findings = scan_generated_skill(Path(args.path))
-        skipped = unscanned_markdown(Path(args.path))
+        findings = scan_generated_skill(Path(args.path), all_markdown=args.all_markdown)
+        skipped = [] if args.all_markdown else unscanned_markdown(Path(args.path))
     except ScanError as exc:
         print(f"ERROR generated-skill scan incomplete: {exc}", file=sys.stderr)
         return 2
@@ -336,7 +347,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for relative in skipped:
             print(f"  SKIP {_terminal_safe(relative)}")
         print(
-            "  Scope is SKILL.md, glossary/patterns/cheatsheet, and chapters/. "
+            "  Scope is SKILL.md, glossary/patterns/cheatsheet, chapters/, sources/, and references/. "
             "Move generated content there to have it scanned."
         )
 

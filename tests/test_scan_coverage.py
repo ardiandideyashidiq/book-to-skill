@@ -97,7 +97,6 @@ class TestUnscannedMarkdownIsReported:
 
         assert scanner.unscanned_markdown(skill) == [
             "HOW_TO_USE.md",
-            "references/notes.md",
         ]
 
     def test_nothing_reported_when_scope_is_complete(self, tmp_path):

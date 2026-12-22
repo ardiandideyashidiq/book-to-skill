@@ -46,7 +46,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # is that output is non-empty and expected, not that it lands on a stream.
 ENTRY_POINTS = {
     "scripts/extract.py": "book-to-skill · turns a document into a structured agent skill",
-    "tools/scan_generated_skill.py": "usage: scan_generated_skill.py [-h] path",
+    "tools/scan_generated_skill.py": "usage: scan_generated_skill.py [-h] [--all-markdown] path",
     "tools/discovery_tax.py": (
         "usage: discovery_tax.py [-h] --full-text FULL_TEXT [--skill-dir SKILL_DIR]"
     ),
