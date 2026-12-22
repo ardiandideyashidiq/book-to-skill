@@ -17,6 +17,31 @@ the cost estimate, and destination setup without it.
 
 ## Step 7 — Generate chapter summaries
 
+**Legal-academic profile:** use the doctrinal template below instead of the
+generic chapter template. Follow `references/legal-academic.md` for survey,
+attribution, multi-source splitting, and updates. Retain the existing chapter
+filenames and grounding gates.
+
+```markdown
+# <Doctrine, research decision, or procedure>
+## Scope and research use
+<What question this material helps answer; what it does not establish>
+## Attributed propositions
+<Definitions and arguments, identifying author and direct/secondary source>
+## Conditions, exceptions, and disagreements
+<Preserve qualifications and distinguish competing positions>
+## Application or selection criteria
+<Only where supported; doctrine need not become an imperative>
+## Evidence
+<Claim IDs → source ID, edition, section, verified page or file-line locator>
+## Related material
+<Direct links with reasons to consult them>
+```
+
+Add source-grounded Worked Examples only when present, under the same grounding
+rules as general conversion. Optional synthetic illustrations remain explicitly
+labeled and separate. Preserve qualifications before shortening prose.
+
 **TOKEN BUDGET RULE — CRITICAL (adaptive):**
 
 The per-chapter budget scales with `BOOK_TYPE` and `DEPTH`. Technical chapters need room for code and tables; study depth needs room for worked reasoning. Pick the budget from this matrix:
@@ -137,6 +162,56 @@ Avoid: bare term→definition rows (that's the glossary), and prose paragraphs (
 
 ## Step 9 — Generate the master SKILL.md
 
+For the **legal-academic** profile, replace the generic master template with
+the following. Keep bibliographic identity in `sources/bibliography.md`.
+Descriptions must name the task, realistic triggering situations, and verified
+contents; do not advertise coverage inferred from titles. Differentiate adjacent
+skills by their research outputs. Retain existing names on updates unless the
+user authorizes migration.
+
+```markdown
+---
+name: <existing-name-or-task-concept-slug>
+description: "<Research task supported>. Use when <concrete research situations>. Covers <verified doctrines or methods and useful distinguishing scope>."
+---
+
+# <Research task or concept>
+
+## Start here
+Identify whether the request needs doctrinal explanation, approach selection,
+comparison, or application. Route using the table below.
+
+## Read before substantive claims
+Read the linked material supporting the requested explanation or decision,
+including its qualifications and evidence. The routing summary is not sufficient
+evidence for a doctrinal claim. If that exact material is already fully available
+in active context, reuse it rather than rereading. For comparisons, consult each
+position. If required material is inaccessible, state the gap instead of
+attributing a claim to an unread source.
+
+## Task routes
+| User need | Read | Expected output |
+|---|---|---|
+| <Actual research question> | [<Specific material>](chapters/ch01-<concept>.md) | <Explanation, justified choice, comparison, or procedure> |
+
+## Answer contract
+Distinguish source positions from your synthesis. Preserve conditions and
+exceptions. Cite source locators from the material read; never invent pages.
+Explain what further facts or sources are needed when evidence is incomplete.
+For claims about applicable law, verify primary materials for the relevant date;
+book-based doctrinal explanation alone does not establish current law.
+
+## Sources and limits
+[Bibliography](sources/bibliography.md)
+<Verified coverage, gaps, editions, and extraction limitations>
+```
+
+Include routes to glossary/patterns/cheatsheet only when they serve this skill's
+task. They do not replace reading the underlying evidence for substantive claims.
+Do not populate this entrypoint with a second, answer-ready doctrinal summary.
+Evaluate discovery and actual reference reads independently; this wording is a
+behavioral contract, not a guarantee that a host will enforce reading.
+
 **CRITICAL TOKEN BUDGET: Keep SKILL.md body under 4,000 tokens.**
 Compaction truncates from the END — put the most important content FIRST.
 
@@ -145,7 +220,7 @@ Create `$SKILLS_HOME/<skill_name>/SKILL.md`:
 ```markdown
 ---
 name: <skill_name>
-description: "Knowledge base from \"<Full Title>\" by <Author(s)>. Use when applying <author>'s frameworks for <key topics, 3–6 terms>, studying the book, or referencing its concepts."
+description: "<Task this material supports>. Use when <specific user situations or questions>. Covers <verified concepts and methods>; based on <Full Title> by <Author(s)>."
 ---
 
 <!-- argument-hint: [topic, framework name, or chapter number] -->
@@ -160,8 +235,9 @@ description: "Knowledge base from \"<Full Title>\" by <Author(s)>. Use when appl
 - **With chapter** — ask for `ch05`; I load that specific chapter
 - **Browse** — ask "what chapters do you have?" to see the full index
 
-When you ask about a topic not covered in Core Frameworks below, I will read
-the relevant chapter file before answering.
+Before making substantive claims, read the relevant chapter and its qualifications,
+even when the topic appears in Core Frameworks. Reuse material already fully
+available in active context. If the reference is unavailable, disclose the gap.
 
 ---
 
@@ -466,6 +542,10 @@ Update the master skill file `$SKILLS_HOME/<skill_name>/SKILL.md`:
 - **Topic Index**: Merge the new topics alphabetically. If an existing topic is also covered in the new chapters, append the new chapter links to its line (e.g. `- **Topic** → ch05, ch13`).
 
 ### 6. Scan, Cleanup, and Report
+For the legal-academic profile, also apply its update evidence contract and
+Step 9.5b to every affected chapter before cleanup. Preserve historical source
+locators and report any chapters that could not be revalidated.
+
 Once the files are successfully written and merged, run **Step 9.5**, then proceed to **Step 10** to perform cleanup and print a custom update report summarizing the newly added chapters, merged glossary terms, and updated indices. If the skill folder is a git repository with a remote (published via **Step 11**), offer to commit the update and push it.
 
 ---
