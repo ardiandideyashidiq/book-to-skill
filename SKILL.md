@@ -1,6 +1,6 @@
 ---
 name: book-to-skill
-description: "Converts books and documents into structured agent skills from local files (PDF, EPUB, DOCX, HTML, Markdown, TXT, RTF, MOBI/AZW) or remote MCP book search (`/book-to-skill search <query>`), extracting frameworks, mental models, principles, techniques, and anti-patterns. Use via GitHub Copilot CLI, Amp, Claude Code, Hermes Agent, OpenCode, or OpenClaw to study a document or apply an author's frameworks."
+description: "Creates or updates reusable research skills from books and document collections. Use when turning legal scholarship into doctrinal references, choosing research approaches, building academic research workflows, or generating several focused skills from a corpus. Surveys contents before selecting sources and preserves attribution and disagreements. Accepts local documents or /book-to-skill search <query>; supports general-book conversion when requested."
 ---
 
 <!--
@@ -127,6 +127,17 @@ If no supported files are found, stop with a clear error message.
 ---
 
 ## Step 1.5 — Identify content type
+
+Default to the **legal-academic** profile for this fork. Read
+`references/legal-academic.md` now and follow its source-survey and generation
+contract throughout all modes. Set `BOOK_TYPE=text`, `DEPTH=study`; skip the
+content-type questionnaire below and Step 4's generic purpose questionnaire.
+Reuse the user's stated research goal; ask only for a missing decision that
+changes scope or output. Keep the cost confirmation. For explicitly requested
+general or technical conversion, use the existing questionnaire below instead.
+Mode 3 must also load this profile and verify supplied analysis has source
+locations and survey coverage before generating; missing evidence requires
+source inspection, not invention.
 
 Before extracting, ask the user:
 
