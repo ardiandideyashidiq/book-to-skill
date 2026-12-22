@@ -295,6 +295,14 @@ SKILL_CONVERTER_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 
 If the scanner exits non-zero, stop and ask a human to review its file/line findings. Do not silently rewrite the generated files, and do not load or publish the skill until the findings are resolved or explicitly accepted.
 
+For the legal-academic profile, pass `--all-markdown` and run the unified research gate before Step 10 cleanup:
+
+```bash
+"$PYTHON_BIN" "$SKILL_CONVERTER_ROOT/tools/validate_research_skill.py" "$SKILLS_HOME/<skill_name>" --catalog "$SURVEY_DIR/catalog.json" --evidence "$EVIDENCE_DIR"
+```
+
+Do not clean up or report success if `validate_research_skill.py` exits non-zero. Deterministic checks never substitute for human semantic review.
+
 ---
 
 ## Step 9.5b — Ground the skill in the source text

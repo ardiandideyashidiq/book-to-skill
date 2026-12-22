@@ -12,18 +12,21 @@ in the requested scope. Names and directories are discovery hints, not evidence
 of relevance. For Markdown, inspect source files directly with bounded reads;
 for other formats, use the existing extractor and inspect its actual output.
 
-Maintain a private `source-catalog.json` in the run workdir:
+Maintain a private `catalog.json` via `tools/survey_sources.py` in the survey workdir:
+- `python3 tools/survey_sources.py <paths> --workdir <survey_dir>` inventories
+  every supported file, caches sanitized snapshots by SHA-256, and writes bounded
+  `survey-packets/batch-*.md` files (add `--extract-documents` for non-text inputs).
+- After inspecting actual contents/headings and body samples, record receipts
+  with `python3 tools/survey_sources.py --workdir <survey_dir> --review <reviews.json>`.
+- Required fields per source: stable `id`, `path`, `sha256`, `inventory_status`,
+  `structure` candidates, and `review` (`status`, `decision`, `reviewer`,
+  `reason`, `contents_or_heading_spans`, and `body_spans`).
 
-- `scope`: requested paths and inventory completeness;
-- `sources`: stable source ID, path, content fingerprint, title/author/edition
-  as found in the document (unknown when unavailable), survey status, contents
-  locations, candidate sections, inspected body locations, selection reason;
-- `pending`: documents not yet inspected and failures requiring review.
-
-Survey statuses: `toc-verified` (contents checked against body headings and
-samples), `heading-fallback` (no usable contents; headings and distributed body
-samples inspected), `needs-review`, `unreadable`. Do not count a filename-only
-inspection as surveyed. Record excluded sources with reasons too.
+Survey statuses: `toc-verified` / `body-verified` (contents checked against body
+headings and samples), `heading-fallback` (no usable contents; headings and
+distributed body samples inspected), `contents-inspected`, `needs-review`,
+`unreadable`. Do not count a filename-only inspection or machine candidate as
+surveyed. Record excluded sources with reasons too.
 
 Find “Daftar Isi”, “Contents”, “BAB”, parts, and subsections throughout each
 document, not just its opening characters. Inspect all contents pages; check
@@ -91,19 +94,35 @@ a coherent doctrine/task rather than blindly reproducing the book order.
 Retain a direct route from SKILL.md to every supporting file.
 
 A chapter's grounding span must refer to one actually read source section.
+Prepare verified, sanitized source slices with
+`python3 tools/prepare_evidence.py --catalog <survey_dir>/catalog.json --selection <selection.json> --output <evidence_dir>`.
+It verifies source/snapshot fingerprints, inspected `body_spans`, and explicit
+coverage mode (`full` or attributed `partial`) before writing `full_text.txt`
+and `evidence.json`.
+
 For multi-source concepts, create separate attributed chapter files and route
 to them together; never fabricate a continuous evidence span across books.
-Save bibliography and claim-to-source locators in the generated skill. Preserve
-`grounding.json` as `sources/grounding.json` and a prose-free source/span map
-before cleanup, so source attribution survives deletion of temporary text.
-Do not embed raw source passages in those artifacts.
+Save bibliography and a claim-to-source manifest at `sources/claims.json`
+(`version: 1`, `claims` list with `id`, `text`, `kind`, `chapter`,
+`review_status`, and `evidence` entries referencing `source_id`, `section_id`,
+and inclusive `start_line..end_line`, or `external_evidence` for
+`external_verified_claim`). Preserve prose-free attribution metadata before
+cleanup; do not embed raw source passages in those artifacts.
+
+Before Step 10 cleanup or reporting success, run the unified gate:
+`python3 tools/validate_research_skill.py <skill_dir> --catalog <survey_dir>/catalog.json --evidence <evidence_dir>`.
+It runs `scan_generated_skill.py --all-markdown`, coverage and evidence-integrity
+checks, local link/routing verification, and `sources/claims.json` auditing, and
+always reports `semantic_review: not-performed-by-validator`. Any non-zero exit
+stops the run before cleanup.
 
 For updates, survey new/changed documents, identify affected propositions, and
 retain unaffected source attribution. An updated date does not make old legal
 claims current. Keep disputed revisions distinct; identify superseded versions
-explicitly. Run grounding against the corresponding source for each affected
-chapter, then scan the entire skill; missing historical evidence is a blocker
-for claiming revalidation, not permission to fabricate it.
+explicitly. Re-run `validate_research_skill.py` (or grounding against the
+corresponding source for each affected chapter) and `scan_generated_skill.py --all-markdown`;
+missing historical evidence is a blocker for claiming revalidation, not
+permission to fabricate it.
 
 ## 5. Acceptance
 
