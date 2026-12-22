@@ -47,6 +47,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 ENTRY_POINTS = {
     "scripts/extract.py": "book-to-skill · turns a document into a structured agent skill",
     "tools/scan_generated_skill.py": "usage: scan_generated_skill.py [-h] [--all-markdown] path",
+    "tools/survey_sources.py": "usage: survey_sources.py",
     "tools/discovery_tax.py": (
         "usage: discovery_tax.py [-h] --full-text FULL_TEXT [--skill-dir SKILL_DIR]"
     ),
